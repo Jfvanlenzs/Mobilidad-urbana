@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard — Porterías por hora</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+body {
+    margin:0;
+    background:#0a0c10;
+    color:#e8eaf0;
+    font-family:Arial, sans-serif;
+}
+.wrap {
+    max-width:1200px;
+    margin:auto;
+    padding:35px;
+}
+h1 {
+    font-size:40px;
+    margin-bottom:8px;
+}
+h1 span {
+    color:#00e5a0;
+}
+.subtitle {
+    color:#9aa0aa;
+    line-height:1.5;
+}
+.controls {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+    margin:25px 0;
+}
+.card {
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    padding:18px;
+}
+label {
+    display:block;
+    color:#9aa0aa;
+    font-size:12px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+}
+select {
+    width:100%;
+    padding:10px;
+    border-radius:10px;
+    border:1px solid #1e2230;
+    background:#0a0c10;
+    color:#e8eaf0;
+}
+.grid {
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+}
+.panel {
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    padding:20px;
+}
+.panel-title {
+    color:#9aa0aa;
+    font-size:12px;
+    text-transform:uppercase;
+    margin-bottom:15px;
+}
+.kpi {
+    margin-bottom:15px;
+}
+.kpi-label {
+    color:#9aa0aa;
+    font-size:12px;
+}
+.kpi-value {
+    font-size:28px;
+    font-weight:bold;
+    color:#00e5a0;
+}
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+    font-size:13px;
+}
+th, td {
+    border-bottom:1px solid #1e2230;
+    padding:9px;
+    text-align:left;
+}
+th {
+    color:#9aa0aa;
+    text-transform:uppercase;
+    font-size:11px;
+}
+.nota {
+    margin-top:20px;
+    color:#b8bcc8;
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    padding:18px;
+    line-height:1.6;
+}
+@media(max-width:800px){
+    .controls, .grid {
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <p class="subtitle">Universidad EAFIT · Parqueaderos · Solo carros</p>
+    <h1>Comportamiento por <span>portería y hora</span></h1>
+    <p class="subtitle">
+        Promedio diario de entradas por rangos de una hora, separado por año y máquina de entrada.
+    </p>
+</header>
+
+<div class="controls">
+    <div class="card">
+        <label>Año</label>
+        <select id="selectAnio"></select>
+    </div>
+    <div class="card">
+        <label>Portería</label>
+        <select id="selectPorteria"></select>
+    </div>
+    <div class="card">
+        <label>Visualización</label>
+        <select id="selectModo">
+            <option value="line">Línea</option>
+            <option value="bar">Barras</option>
+        </select>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <p class="panel-title">Perfil horario promedio</p>
+        <canvas id="chartHora"></canvas>
+    </div>
+
+    <div class="panel">
+        <p class="panel-title">Resumen del filtro</p>
+        <div class="kpi">
+            <div class="kpi-label">Hora de mayor entrada</div>
+            <div class="kpi-value" id="kpiHora">-</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">Promedio máximo</div>
+            <div class="kpi-value" id="kpiMax">-</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">Entradas promedio/día</div>
+            <div class="kpi-value" id="kpiTotal">-</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel" style="margin-top:20px;">
+    <p class="panel-title">Detalle horario</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Rango horario</th>
+                <th>Promedio diario de entradas</th>
+            </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+    </table>
+</div>
+
+<div class="nota">
+    <strong>Lectura:</strong> el valor representa el número promedio de vehículos que ingresan por una portería específica en cada rango de una hora.
+    Esto permite identificar qué accesos concentran mayor presión operativa y en qué momentos del día.
+</div>
+
+</div>
+
+<script>
+const datos = [{'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 30, 'Dias_observados': 3, 'Promedio_diario': 10.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 84, 'Dias_observados': 3, 'Promedio_diario': 28.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 78, 'Dias_observados': 3, 'Promedio_diario': 26.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 39, 'Dias_observados': 3, 'Promedio_diario': 13.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 31, 'Dias_observados': 3, 'Promedio_diario': 10.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 27, 'Dias_observados': 3, 'Promedio_diario': 9.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 39, 'Dias_observados': 3, 'Promedio_diario': 13.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 56, 'Dias_observados': 3, 'Promedio_diario': 18.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 27, 'Dias_observados': 3, 'Promedio_diario': 9.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 37, 'Dias_observados': 3, 'Promedio_diario': 12.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 52, 'Dias_observados': 3, 'Promedio_diario': 17.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 81, 'Dias_observados': 3, 'Promedio_diario': 27.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 71, 'Dias_observados': 3, 'Promedio_diario': 23.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 32, 'Dias_observados': 3, 'Promedio_diario': 10.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 34, 'Dias_observados': 3, 'Promedio_diario': 11.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 14, 'Dias_observados': 3, 'Promedio_diario': 4.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 22, 'Rango_hora': '22:00 - 23:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 1', 'Hora': 23, 'Rango_hora': '23:00 - 24:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 56, 'Dias_observados': 3, 'Promedio_diario': 18.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 146, 'Dias_observados': 3, 'Promedio_diario': 48.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 199, 'Dias_observados': 3, 'Promedio_diario': 66.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 37, 'Dias_observados': 3, 'Promedio_diario': 12.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 36, 'Dias_observados': 3, 'Promedio_diario': 12.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 32, 'Dias_observados': 3, 'Promedio_diario': 10.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 44, 'Dias_observados': 3, 'Promedio_diario': 14.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 59, 'Dias_observados': 3, 'Promedio_diario': 19.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 28, 'Dias_observados': 3, 'Promedio_diario': 9.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 53, 'Dias_observados': 3, 'Promedio_diario': 17.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 84, 'Dias_observados': 3, 'Promedio_diario': 28.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 62, 'Dias_observados': 3, 'Promedio_diario': 20.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 25, 'Dias_observados': 3, 'Promedio_diario': 8.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 18, 'Dias_observados': 3, 'Promedio_diario': 6.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 6, 'Dias_observados': 3, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 10', 'Hora': 23, 'Rango_hora': '23:00 - 24:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 0, 'Rango_hora': '00:00 - 01:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 28, 'Dias_observados': 3, 'Promedio_diario': 9.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 75, 'Dias_observados': 3, 'Promedio_diario': 25.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 111, 'Dias_observados': 3, 'Promedio_diario': 37.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 46, 'Dias_observados': 3, 'Promedio_diario': 15.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 34, 'Dias_observados': 3, 'Promedio_diario': 11.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 42, 'Dias_observados': 3, 'Promedio_diario': 14.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 33, 'Dias_observados': 3, 'Promedio_diario': 11.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 45, 'Dias_observados': 3, 'Promedio_diario': 15.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 37, 'Dias_observados': 3, 'Promedio_diario': 12.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 37, 'Dias_observados': 3, 'Promedio_diario': 12.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 32, 'Dias_observados': 3, 'Promedio_diario': 10.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 68, 'Dias_observados': 3, 'Promedio_diario': 22.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 38, 'Dias_observados': 3, 'Promedio_diario': 12.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 3', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 2, 'Rango_hora': '02:00 - 03:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 5, 'Dias_observados': 3, 'Promedio_diario': 1.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 27, 'Dias_observados': 3, 'Promedio_diario': 9.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 50, 'Dias_observados': 3, 'Promedio_diario': 16.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 174, 'Dias_observados': 3, 'Promedio_diario': 58.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 80, 'Dias_observados': 3, 'Promedio_diario': 26.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 46, 'Dias_observados': 3, 'Promedio_diario': 15.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 97, 'Dias_observados': 3, 'Promedio_diario': 32.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 109, 'Dias_observados': 3, 'Promedio_diario': 36.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 121, 'Dias_observados': 3, 'Promedio_diario': 40.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 130, 'Dias_observados': 3, 'Promedio_diario': 43.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 105, 'Dias_observados': 3, 'Promedio_diario': 35.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 70, 'Dias_observados': 3, 'Promedio_diario': 23.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 106, 'Dias_observados': 3, 'Promedio_diario': 35.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 126, 'Dias_observados': 3, 'Promedio_diario': 42.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 8, 'Dias_observados': 3, 'Promedio_diario': 2.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 4', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 3, 'Dias_observados': 2, 'Promedio_diario': 1.5}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 2, 'Rango_hora': '02:00 - 03:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 16, 'Dias_observados': 3, 'Promedio_diario': 5.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 60, 'Dias_observados': 3, 'Promedio_diario': 20.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 88, 'Dias_observados': 3, 'Promedio_diario': 29.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 217, 'Dias_observados': 3, 'Promedio_diario': 72.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 95, 'Dias_observados': 3, 'Promedio_diario': 31.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 11, 'Dias_observados': 2, 'Promedio_diario': 5.5}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 6, 'Dias_observados': 1, 'Promedio_diario': 6.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 9, 'Dias_observados': 1, 'Promedio_diario': 9.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 3, 'Dias_observados': 2, 'Promedio_diario': 1.5}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 49, 'Dias_observados': 2, 'Promedio_diario': 24.5}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 19, 'Dias_observados': 1, 'Promedio_diario': 19.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 5, 'Dias_observados': 2, 'Promedio_diario': 2.5}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 5', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 92, 'Dias_observados': 3, 'Promedio_diario': 30.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 242, 'Dias_observados': 3, 'Promedio_diario': 80.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 209, 'Dias_observados': 3, 'Promedio_diario': 69.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 191, 'Dias_observados': 3, 'Promedio_diario': 63.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 87, 'Dias_observados': 3, 'Promedio_diario': 29.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 66, 'Dias_observados': 3, 'Promedio_diario': 22.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 101, 'Dias_observados': 3, 'Promedio_diario': 33.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 109, 'Dias_observados': 3, 'Promedio_diario': 36.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 87, 'Dias_observados': 3, 'Promedio_diario': 29.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 103, 'Dias_observados': 3, 'Promedio_diario': 34.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 110, 'Dias_observados': 3, 'Promedio_diario': 36.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 70, 'Dias_observados': 3, 'Promedio_diario': 23.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 168, 'Dias_observados': 3, 'Promedio_diario': 56.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 110, 'Dias_observados': 3, 'Promedio_diario': 36.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 4, 'Dias_observados': 2, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 7', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 1, 'Rango_hora': '01:00 - 02:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 4, 'Rango_hora': '04:00 - 05:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 133, 'Dias_observados': 3, 'Promedio_diario': 44.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 254, 'Dias_observados': 3, 'Promedio_diario': 84.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 191, 'Dias_observados': 3, 'Promedio_diario': 63.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 226, 'Dias_observados': 3, 'Promedio_diario': 75.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 80, 'Dias_observados': 3, 'Promedio_diario': 26.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 60, 'Dias_observados': 3, 'Promedio_diario': 20.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 101, 'Dias_observados': 3, 'Promedio_diario': 33.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 156, 'Dias_observados': 3, 'Promedio_diario': 52.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 98, 'Dias_observados': 3, 'Promedio_diario': 32.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 93, 'Dias_observados': 3, 'Promedio_diario': 31.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 111, 'Dias_observados': 3, 'Promedio_diario': 37.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 112, 'Dias_observados': 3, 'Promedio_diario': 37.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 185, 'Dias_observados': 3, 'Promedio_diario': 61.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 113, 'Dias_observados': 3, 'Promedio_diario': 37.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 36, 'Dias_observados': 3, 'Promedio_diario': 12.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 6, 'Dias_observados': 3, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 9, 'Dias_observados': 3, 'Promedio_diario': 3.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 8', 'Hora': 22, 'Rango_hora': '22:00 - 23:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 0, 'Rango_hora': '00:00 - 01:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 15, 'Dias_observados': 3, 'Promedio_diario': 5.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 16, 'Dias_observados': 3, 'Promedio_diario': 5.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 6, 'Dias_observados': 3, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 4, 'Dias_observados': 3, 'Promedio_diario': 1.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 8, 'Dias_observados': 3, 'Promedio_diario': 2.7}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 4, 'Dias_observados': 2, 'Promedio_diario': 2.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 6, 'Dias_observados': 2, 'Promedio_diario': 3.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 15, 'Dias_observados': 3, 'Promedio_diario': 5.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 28, 'Dias_observados': 3, 'Promedio_diario': 9.3}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 3, 'Dias_observados': 3, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2025', 'Maquina_Entrada': 'Entrada 9', 'Hora': 22, 'Rango_hora': '22:00 - 23:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 4, 'Rango_hora': '04:00 - 05:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 60, 'Dias_observados': 3, 'Promedio_diario': 20.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 104, 'Dias_observados': 3, 'Promedio_diario': 34.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 39, 'Dias_observados': 3, 'Promedio_diario': 13.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 57, 'Dias_observados': 3, 'Promedio_diario': 19.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 38, 'Dias_observados': 3, 'Promedio_diario': 12.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 23, 'Dias_observados': 3, 'Promedio_diario': 7.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 37, 'Dias_observados': 3, 'Promedio_diario': 12.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 52, 'Dias_observados': 3, 'Promedio_diario': 17.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 38, 'Dias_observados': 3, 'Promedio_diario': 12.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 47, 'Dias_observados': 3, 'Promedio_diario': 15.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 42, 'Dias_observados': 3, 'Promedio_diario': 14.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 84, 'Dias_observados': 3, 'Promedio_diario': 28.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 99, 'Dias_observados': 3, 'Promedio_diario': 33.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 50, 'Dias_observados': 3, 'Promedio_diario': 16.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 19, 'Dias_observados': 3, 'Promedio_diario': 6.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 30, 'Dias_observados': 3, 'Promedio_diario': 10.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 11, 'Dias_observados': 3, 'Promedio_diario': 3.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 22, 'Rango_hora': '22:00 - 23:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 1', 'Hora': 23, 'Rango_hora': '23:00 - 24:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 0, 'Rango_hora': '00:00 - 01:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 128, 'Dias_observados': 3, 'Promedio_diario': 42.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 224, 'Dias_observados': 3, 'Promedio_diario': 74.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 57, 'Dias_observados': 3, 'Promedio_diario': 19.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 64, 'Dias_observados': 3, 'Promedio_diario': 21.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 20, 'Dias_observados': 3, 'Promedio_diario': 6.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 34, 'Dias_observados': 3, 'Promedio_diario': 11.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 44, 'Dias_observados': 3, 'Promedio_diario': 14.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 36, 'Dias_observados': 3, 'Promedio_diario': 12.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 41, 'Dias_observados': 3, 'Promedio_diario': 13.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 39, 'Dias_observados': 3, 'Promedio_diario': 13.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 58, 'Dias_observados': 3, 'Promedio_diario': 19.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 79, 'Dias_observados': 3, 'Promedio_diario': 26.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 45, 'Dias_observados': 3, 'Promedio_diario': 15.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 24, 'Dias_observados': 3, 'Promedio_diario': 8.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 13, 'Dias_observados': 3, 'Promedio_diario': 4.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 9, 'Dias_observados': 3, 'Promedio_diario': 3.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 10', 'Hora': 22, 'Rango_hora': '22:00 - 23:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 46, 'Dias_observados': 3, 'Promedio_diario': 15.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 101, 'Dias_observados': 3, 'Promedio_diario': 33.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 94, 'Dias_observados': 3, 'Promedio_diario': 31.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 31, 'Dias_observados': 3, 'Promedio_diario': 10.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 26, 'Dias_observados': 3, 'Promedio_diario': 8.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 33, 'Dias_observados': 3, 'Promedio_diario': 11.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 31, 'Dias_observados': 3, 'Promedio_diario': 10.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 35, 'Dias_observados': 3, 'Promedio_diario': 11.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 25, 'Dias_observados': 3, 'Promedio_diario': 8.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 26, 'Dias_observados': 3, 'Promedio_diario': 8.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 40, 'Dias_observados': 3, 'Promedio_diario': 13.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 36, 'Dias_observados': 3, 'Promedio_diario': 12.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 16, 'Dias_observados': 3, 'Promedio_diario': 5.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 4, 'Dias_observados': 2, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 3', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 1, 'Rango_hora': '01:00 - 02:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 2, 'Rango_hora': '02:00 - 03:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 10, 'Dias_observados': 3, 'Promedio_diario': 3.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 31, 'Dias_observados': 3, 'Promedio_diario': 10.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 120, 'Dias_observados': 3, 'Promedio_diario': 40.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 205, 'Dias_observados': 3, 'Promedio_diario': 68.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 29, 'Dias_observados': 2, 'Promedio_diario': 14.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 43, 'Dias_observados': 3, 'Promedio_diario': 14.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 96, 'Dias_observados': 3, 'Promedio_diario': 32.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 70, 'Dias_observados': 3, 'Promedio_diario': 23.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 68, 'Dias_observados': 3, 'Promedio_diario': 22.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 83, 'Dias_observados': 3, 'Promedio_diario': 27.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 102, 'Dias_observados': 3, 'Promedio_diario': 34.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 52, 'Dias_observados': 3, 'Promedio_diario': 17.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 58, 'Dias_observados': 3, 'Promedio_diario': 19.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 119, 'Dias_observados': 3, 'Promedio_diario': 39.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 3, 'Dias_observados': 2, 'Promedio_diario': 1.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 2, 'Dias_observados': 2, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 4', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 1, 'Rango_hora': '01:00 - 02:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 2, 'Rango_hora': '02:00 - 03:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 30, 'Dias_observados': 3, 'Promedio_diario': 10.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 48, 'Dias_observados': 3, 'Promedio_diario': 16.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 127, 'Dias_observados': 3, 'Promedio_diario': 42.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 204, 'Dias_observados': 3, 'Promedio_diario': 68.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 13, 'Dias_observados': 2, 'Promedio_diario': 6.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 8, 'Dias_observados': 2, 'Promedio_diario': 4.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 9, 'Dias_observados': 1, 'Promedio_diario': 9.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 15, 'Dias_observados': 1, 'Promedio_diario': 15.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 18, 'Dias_observados': 1, 'Promedio_diario': 18.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 22, 'Dias_observados': 3, 'Promedio_diario': 7.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 13, 'Dias_observados': 2, 'Promedio_diario': 6.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 24, 'Dias_observados': 2, 'Promedio_diario': 12.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 54, 'Dias_observados': 3, 'Promedio_diario': 18.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 5', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 5, 'Dias_observados': 3, 'Promedio_diario': 1.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 143, 'Dias_observados': 3, 'Promedio_diario': 47.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 313, 'Dias_observados': 3, 'Promedio_diario': 104.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 165, 'Dias_observados': 3, 'Promedio_diario': 55.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 129, 'Dias_observados': 3, 'Promedio_diario': 43.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 105, 'Dias_observados': 3, 'Promedio_diario': 35.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 81, 'Dias_observados': 3, 'Promedio_diario': 27.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 106, 'Dias_observados': 3, 'Promedio_diario': 35.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 86, 'Dias_observados': 3, 'Promedio_diario': 28.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 79, 'Dias_observados': 3, 'Promedio_diario': 26.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 139, 'Dias_observados': 3, 'Promedio_diario': 46.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 69, 'Dias_observados': 3, 'Promedio_diario': 23.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 65, 'Dias_observados': 3, 'Promedio_diario': 21.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 135, 'Dias_observados': 3, 'Promedio_diario': 45.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 41, 'Dias_observados': 3, 'Promedio_diario': 13.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 6, 'Dias_observados': 3, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 4, 'Dias_observados': 3, 'Promedio_diario': 1.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 7', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 3, 'Rango_hora': '03:00 - 04:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 4, 'Rango_hora': '04:00 - 05:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 5, 'Rango_hora': '05:00 - 06:00', 'Total_entradas': 182, 'Dias_observados': 3, 'Promedio_diario': 60.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 324, 'Dias_observados': 3, 'Promedio_diario': 108.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 190, 'Dias_observados': 3, 'Promedio_diario': 63.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 109, 'Dias_observados': 3, 'Promedio_diario': 36.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 104, 'Dias_observados': 3, 'Promedio_diario': 34.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 59, 'Dias_observados': 3, 'Promedio_diario': 19.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 109, 'Dias_observados': 3, 'Promedio_diario': 36.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 100, 'Dias_observados': 3, 'Promedio_diario': 33.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 88, 'Dias_observados': 3, 'Promedio_diario': 29.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 158, 'Dias_observados': 3, 'Promedio_diario': 52.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 89, 'Dias_observados': 3, 'Promedio_diario': 29.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 120, 'Dias_observados': 3, 'Promedio_diario': 40.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 175, 'Dias_observados': 3, 'Promedio_diario': 58.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 65, 'Dias_observados': 3, 'Promedio_diario': 21.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 15, 'Dias_observados': 3, 'Promedio_diario': 5.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 10, 'Dias_observados': 3, 'Promedio_diario': 3.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 8', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 4, 'Dias_observados': 2, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 1, 'Rango_hora': '01:00 - 02:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 6, 'Rango_hora': '06:00 - 07:00', 'Total_entradas': 5, 'Dias_observados': 3, 'Promedio_diario': 1.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 7, 'Rango_hora': '07:00 - 08:00', 'Total_entradas': 14, 'Dias_observados': 3, 'Promedio_diario': 4.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 8, 'Rango_hora': '08:00 - 09:00', 'Total_entradas': 16, 'Dias_observados': 3, 'Promedio_diario': 5.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 9, 'Rango_hora': '09:00 - 10:00', 'Total_entradas': 9, 'Dias_observados': 3, 'Promedio_diario': 3.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 10, 'Rango_hora': '10:00 - 11:00', 'Total_entradas': 5, 'Dias_observados': 3, 'Promedio_diario': 1.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 11, 'Rango_hora': '11:00 - 12:00', 'Total_entradas': 3, 'Dias_observados': 2, 'Promedio_diario': 1.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 12, 'Rango_hora': '12:00 - 13:00', 'Total_entradas': 4, 'Dias_observados': 3, 'Promedio_diario': 1.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 13, 'Rango_hora': '13:00 - 14:00', 'Total_entradas': 5, 'Dias_observados': 3, 'Promedio_diario': 1.7}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 14, 'Rango_hora': '14:00 - 15:00', 'Total_entradas': 5, 'Dias_observados': 2, 'Promedio_diario': 2.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 15, 'Rango_hora': '15:00 - 16:00', 'Total_entradas': 9, 'Dias_observados': 2, 'Promedio_diario': 4.5}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 16, 'Rango_hora': '16:00 - 17:00', 'Total_entradas': 2, 'Dias_observados': 1, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 17, 'Rango_hora': '17:00 - 18:00', 'Total_entradas': 10, 'Dias_observados': 3, 'Promedio_diario': 3.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 18, 'Rango_hora': '18:00 - 19:00', 'Total_entradas': 6, 'Dias_observados': 3, 'Promedio_diario': 2.0}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 19, 'Rango_hora': '19:00 - 20:00', 'Total_entradas': 4, 'Dias_observados': 3, 'Promedio_diario': 1.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 20, 'Rango_hora': '20:00 - 21:00', 'Total_entradas': 4, 'Dias_observados': 3, 'Promedio_diario': 1.3}, {'Año': '2026', 'Maquina_Entrada': 'Entrada 9', 'Hora': 21, 'Rango_hora': '21:00 - 22:00', 'Total_entradas': 1, 'Dias_observados': 1, 'Promedio_diario': 1.0}];
+const porterias = ['Entrada 1', 'Entrada 10', 'Entrada 3', 'Entrada 4', 'Entrada 5', 'Entrada 7', 'Entrada 8', 'Entrada 9'];
+const anios = ['2025', '2026'];
+const rangos = ['00:00 - 01:00', '01:00 - 02:00', '02:00 - 03:00', '03:00 - 04:00', '04:00 - 05:00', '05:00 - 06:00', '06:00 - 07:00', '07:00 - 08:00', '08:00 - 09:00', '09:00 - 10:00', '10:00 - 11:00', '11:00 - 12:00', '12:00 - 13:00', '13:00 - 14:00', '14:00 - 15:00', '15:00 - 16:00', '16:00 - 17:00', '17:00 - 18:00', '18:00 - 19:00', '19:00 - 20:00', '20:00 - 21:00', '21:00 - 22:00', '22:00 - 23:00', '23:00 - 24:00'];
+
+const selectAnio = document.getElementById('selectAnio');
+const selectPorteria = document.getElementById('selectPorteria');
+const selectModo = document.getElementById('selectModo');
+const tablaBody = document.getElementById('tablaBody');
+
+anios.forEach(a => {
+    selectAnio.innerHTML += `<option value="${a}">${a}</option>`;
+});
+
+porterias.forEach(p => {
+    selectPorteria.innerHTML += `<option value="${p}">${p}</option>`;
+});
+
+let chart;
+
+function actualizar() {
+    const anio = selectAnio.value;
+    const porteria = selectPorteria.value;
+    const modo = selectModo.value;
+
+    const filtrado = datos.filter(d =>
+        String(d.Año) === String(anio) &&
+        String(d.Maquina_Entrada) === String(porteria)
+    );
+
+    const valores = rangos.map(r => {
+        const item = filtrado.find(d => d.Rango_hora === r);
+        return item ? item.Promedio_diario : 0;
+    });
+
+    const maxVal = Math.max(...valores);
+    const idxMax = valores.indexOf(maxVal);
+    const total = valores.reduce((a,b) => a+b, 0);
+
+    document.getElementById('kpiHora').innerText = rangos[idxMax];
+    document.getElementById('kpiMax').innerText = maxVal.toFixed(1);
+    document.getElementById('kpiTotal').innerText = total.toFixed(1);
+
+    tablaBody.innerHTML = '';
+    rangos.forEach((r, i) => {
+        tablaBody.innerHTML += `
+            <tr>
+                <td>${r}</td>
+                <td>${valores[i].toFixed(1)}</td>
+            </tr>
+        `;
+    });
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(document.getElementById('chartHora'), {
+        type: modo,
+        data: {
+            labels: rangos,
+            datasets: [{
+                label: 'Promedio diario de entradas',
+                data: valores,
+                borderColor: '#00e5a0',
+                backgroundColor: 'rgba(0,229,160,.35)',
+                fill: modo === 'line',
+                tension: 0.35
+            }]
+        },
+        options: {
+            responsive:true,
+            plugins:{
+                legend:{position:'bottom'}
+            },
+            scales:{
+                x:{
+                    ticks:{
+                        maxRotation:70,
+                        minRotation:70
+                    }
+                },
+                y:{
+                    beginAtZero:true
+                }
+            }
+        }
+    });
+}
+
+selectAnio.addEventListener('change', actualizar);
+selectPorteria.addEventListener('change', actualizar);
+selectModo.addEventListener('change', actualizar);
+
+actualizar();
+</script>
+
+</body>
+</html>

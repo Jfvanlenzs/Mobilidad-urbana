@@ -1,0 +1,360 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard — Recaudo Parqueadero EAFIT</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+body {
+    background:#0a0c10;
+    color:#e8eaf0;
+    font-family:Arial, sans-serif;
+    margin:0;
+    padding:0;
+}
+.wrap {
+    max-width:1200px;
+    margin:auto;
+    padding:35px;
+}
+h1 {
+    font-size:42px;
+    margin-bottom:5px;
+}
+h1 span {
+    color:#00e5a0;
+}
+.subtitle {
+    color:#9aa0aa;
+    margin-bottom:30px;
+}
+.kpi-strip {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:25px;
+}
+.kpi {
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    padding:20px;
+}
+.kpi-label {
+    color:#9aa0aa;
+    font-size:12px;
+    text-transform:uppercase;
+}
+.kpi-value {
+    font-size:28px;
+    font-weight:bold;
+    margin-top:10px;
+}
+.green { color:#00e5a0; }
+.blue { color:#4f8cff; }
+.red { color:#ff6b6b; }
+.yellow { color:#ffc84a; }
+.grid {
+    display:grid;
+    grid-template-columns:2fr 1fr;
+    gap:20px;
+    margin-bottom:20px;
+}
+.grid2 {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+.panel {
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    padding:20px;
+}
+.panel-title {
+    color:#9aa0aa;
+    font-size:12px;
+    text-transform:uppercase;
+    margin-bottom:15px;
+}
+table {
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+}
+th, td {
+    padding:10px;
+    border-bottom:1px solid #1e2230;
+    text-align:left;
+}
+th {
+    color:#9aa0aa;
+    text-transform:uppercase;
+    font-size:11px;
+}
+.nota {
+    margin-top:20px;
+    padding:18px;
+    background:#111318;
+    border:1px solid #1e2230;
+    border-radius:16px;
+    color:#b8bcc8;
+    line-height:1.6;
+}
+footer {
+    margin-top:25px;
+    color:#777;
+    font-size:12px;
+}
+@media(max-width:800px){
+    .kpi-strip, .grid, .grid2 {
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+    <p class="subtitle">Universidad EAFIT · Parqueaderos · Solo carros</p>
+    <h1>Recaudo estimado<br><span>tarifas actuales L–V</span></h1>
+    <p class="subtitle">
+        Proyección mensual basada en días observados de 2025 y 2026.
+        Se excluyen vehículos eléctricos por falta de identificación en la base.
+    </p>
+</header>
+
+<div class="kpi-strip">
+    <div class="kpi">
+        <div class="kpi-label">Recaudo mensual estimado</div>
+        <div class="kpi-value green">$ 611,877,933</div>
+        <p class="subtitle">COP · 22 días hábiles</p>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Recaudo promedio diario</div>
+        <div class="kpi-value blue">$ 27,812,633</div>
+        <p class="subtitle">Media de días analizados</p>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Afiliados promedio/día</div>
+        <div class="kpi-value yellow">1818.0</div>
+        <p class="subtitle">$8.700 por día</p>
+    </div>
+    <div class="kpi">
+        <div class="kpi-label">Visitantes promedio/día</div>
+        <div class="kpi-value red">708.0</div>
+        <p class="subtitle">$5.400/h hasta $21.300</p>
+    </div>
+</div>
+
+<div class="grid">
+    <div class="panel">
+        <p class="panel-title">Recaudo diario por categoría</p>
+        <canvas id="chartBar"></canvas>
+    </div>
+    <div class="panel">
+        <p class="panel-title">Composición mensual estimada</p>
+        <canvas id="chartDona"></canvas>
+    </div>
+</div>
+
+<div class="grid2">
+    <div class="panel">
+        <p class="panel-title">Ocupación máxima diaria (%)</p>
+        <canvas id="chartOcup"></canvas>
+    </div>
+    <div class="panel">
+        <p class="panel-title">Detalle metodológico</p>
+        <p class="subtitle">
+            Afiliados: estudiantes, profesores, empleados, contratistas y roles institucionales.
+            Graduados: graduado y egresado.
+            Visitantes: visitante, particular y roles no identificados.
+        </p>
+    </div>
+</div>
+
+<div class="panel" style="margin-top:20px;">
+    <p class="panel-title">Detalle por día observado</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Afiliados</th>
+                <th>Graduados</th>
+                <th>Visitantes</th>
+                <th>Total día</th>
+                <th>Ocupación máx.</th>
+                <th>Hora pico</th>
+                <th>Rotación</th>
+            </tr>
+        </thead>
+        <tbody id="tablaBody"></tbody>
+    </table>
+</div>
+
+<div class="nota">
+    <strong>Metodología:</strong>
+    El recaudo se calculó aplicando las tarifas oficiales de carro por categoría tarifaria.
+    Afiliados: $8.700/día. Graduados: $3.800/hora hasta $13.500/día.
+    Visitantes: $5.400/hora hasta $21.300/día. La proyección mensual corresponde al
+    recaudo promedio diario multiplicado por 22 días hábiles.
+</div>
+
+<footer>
+    Dashboard generado desde ACCESOS 2025–2026 · Análisis de parqueaderos EAFIT
+</footer>
+
+</div>
+
+<script>
+const fechas = ['20250916', '20250917', '20250918', '20260310', '20260311', '20260312'];
+const totalDia = [27781400, 27791700, 28406200, 28056800, 27607200, 27232500];
+const afiliados = [16965000, 16103700, 16503900, 15512100, 14972700, 14842200];
+const graduados = [1496600, 1663800, 1364200, 900500, 1017900, 1134300];
+const visitantes = [9319800, 10024200, 10538100, 11644200, 11616600, 11256000];
+const ocupacion = [97.9, 98.6, 98.2, 97.0, 97.4, 95.9];
+const horaPico = ['13:46', '12:14', '10:24', '10:49', '11:18', '11:04'];
+const rotacion = [2.89, 2.86, 2.92, 2.82, 2.78, 2.71];
+
+const afiliadosMes = 347965200;
+const graduadosMes = 27783433;
+const visitantesMes = 236129300;
+
+function cop(v){
+    return '$ ' + Math.round(v).toLocaleString('es-CO');
+}
+
+Chart.defaults.color = '#9aa0aa';
+Chart.defaults.borderColor = '#1e2230';
+
+new Chart(document.getElementById('chartBar'), {
+    type: 'bar',
+    data: {
+        labels: fechas,
+        datasets: [
+            {
+                label: 'Afiliados',
+                data: afiliados,
+                backgroundColor: 'rgba(0,229,160,.75)'
+            },
+            {
+                label: 'Graduados',
+                data: graduados,
+                backgroundColor: 'rgba(255,200,74,.75)'
+            },
+            {
+                label: 'Visitantes',
+                data: visitantes,
+                backgroundColor: 'rgba(79,140,255,.75)'
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': ' + cop(context.parsed.y);
+                    }
+                }
+            }
+        },
+        scales: {
+            x: { stacked: true },
+            y: {
+                stacked: true,
+                ticks: {
+                    callback: function(value) {
+                        return '$' + (value/1000000).toFixed(1) + 'M';
+                    }
+                }
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById('chartDona'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Afiliados', 'Graduados', 'Visitantes'],
+        datasets: [{
+            data: [afiliadosMes, graduadosMes, visitantesMes],
+            backgroundColor: [
+                'rgba(0,229,160,.85)',
+                'rgba(255,200,74,.85)',
+                'rgba(79,140,255,.85)'
+            ],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.label + ': ' + cop(context.parsed);
+                    }
+                }
+            }
+        }
+    }
+});
+
+new Chart(document.getElementById('chartOcup'), {
+    type: 'line',
+    data: {
+        labels: fechas,
+        datasets: [{
+            label: 'Ocupación máxima (%)',
+            data: ocupacion,
+            borderColor: '#4f8cff',
+            backgroundColor: 'rgba(79,140,255,.12)',
+            fill: true,
+            tension: 0.35
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                min: 0,
+                max: 100,
+                ticks: {
+                    callback: function(value) {
+                        return value + '%';
+                    }
+                }
+            }
+        }
+    }
+});
+
+const tablaBody = document.getElementById('tablaBody');
+
+fechas.forEach((f, i) => {
+    tablaBody.innerHTML += `
+        <tr>
+            <td>${f}</td>
+            <td>${cop(afiliados[i])}</td>
+            <td>${cop(graduados[i])}</td>
+            <td>${cop(visitantes[i])}</td>
+            <td><strong>${cop(totalDia[i])}</strong></td>
+            <td>${ocupacion[i]}%</td>
+            <td>${horaPico[i]}</td>
+            <td>${rotacion[i]}</td>
+        </tr>
+    `;
+});
+</script>
+
+</body>
+</html>
